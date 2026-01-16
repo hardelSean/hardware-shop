@@ -1,0 +1,30 @@
+{
+  "name": "@repo/types",
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rm -rf dist",
+    "dev": "tsdown --watch",
+    "type-check": "tsc --noEmit",
+    "debug": "dotenv -- tsx debug/index.ts"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@repo/typescript-config": "*",
+    "@rharkor/logger": "1.3.3",
+    "@t3-oss/env-core": "0.13.8",
+    "tsdown": "0.16.7",
+    "zod": "4.1.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "type": "module",
+  "devDependencies": {
+    "dotenv-cli": "11.0.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}
