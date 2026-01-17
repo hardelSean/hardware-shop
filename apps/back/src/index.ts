@@ -1,8 +1,10 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import fjwt from "@fastify/jwt";
+import bcrypt from "bcryptjs";
 import { WebSocketServer, WebSocket } from "ws";
 import { productSchema } from "@repo/types";
-import { db, products } from "@repo/database";
+import { db, products, users } from "@repo/database";
 import { eq, desc } from "drizzle-orm";
 
 const app = Fastify({ logger: true });
@@ -11,10 +13,21 @@ const PORT = 8080;
 app.register(cors, {
   origin: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 });
 
-// --- WEBSOCKET SETUP ---
+app.register(fjwt, {
+  secret: "supersecret"
+});
+
+app.decorate("authenticate", async (req: any, reply: any) => {
+  try {
+    await req.jwtVerify();
+  } catch (err) {
+    reply.send(err);
+  }
+});
+
 const wss = new WebSocketServer({ server: app.server });
 
 function broadcastStockUpdate(productId: number, newStock: number) {
@@ -32,7 +45,55 @@ function broadcastStockUpdate(productId: number, newStock: number) {
   });
 }
 
-// --- ROUTES API ---
+// --- AUTH ROUTES ---
+
+app.post("/auth/register", async (req, reply) => {
+  const { email, password, name, isAdmin } = req.body as any;
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  try {
+    const newUser = await db.insert(users).values({
+      email,
+      password: hashedPassword,
+      name,
+      role: isAdmin ? "ADMIN" : "CLIENT"
+    }).returning();
+
+    if (!newUser[0]) {
+      return reply.status(500).send({ message: "Erreur lors de la création de l'utilisateur" });
+    }
+
+    const token = app.jwt.sign({ id: newUser[0].id, role: newUser[0].role });
+
+    return { user: newUser[0], token };
+  } catch (e) {
+    return reply.status(400).send({ message: "Email déjà utilisé" });
+  }
+});
+
+app.post("/auth/login", async (req, reply) => {
+  const { email, password } = req.body as any;
+
+  const user = await db.query.users.findFirst({
+    where: eq(users.email, email)
+  });
+
+  if (!user) return reply.status(401).send({ message: "Email ou mot de passe incorrect" });
+
+  const validPassword = await bcrypt.compare(password, user.password);
+  if (!validPassword) return reply.status(401).send({ message: "Email ou mot de passe incorrect" });
+
+  const token = app.jwt.sign({
+    id: user.id,
+    email: user.email,
+    role: user.role
+  });
+
+  return { token, role: user.role };
+});
+
+// --- PRODUCT ROUTES ---
 
 app.get("/products", async () => {
   const allProducts = await db.select().from(products).orderBy(desc(products.id));
@@ -104,7 +165,6 @@ app.delete("/products/:id", async (req, reply) => {
   }
 });
 
-// --- DÉMARRAGE ---
 const start = async () => {
   try {
     await app.listen({ port: PORT, host: "0.0.0.0" });
