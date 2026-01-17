@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import bcrypt from "bcryptjs";
 import * as schema from "./db/schema";
-import { products, users } from "./db/schema";
+import { products, users, orders, orderItems } from "./db/schema";
 
 const runSeed = async () => {
   const connectionString = "postgres://postgres:postgres@localhost:5432/hardware_shop";
@@ -11,6 +11,8 @@ const runSeed = async () => {
 
   console.log("🌱 Début du seeding...");
 
+  await db.delete(orderItems);
+  await db.delete(orders);
   await db.delete(products);
   await db.delete(users);
 
