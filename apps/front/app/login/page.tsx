@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
+import Link from "next/link";
 
 export default function LoginPage() {
     const [email, setEmail] = useState("");
@@ -77,6 +78,15 @@ export default function LoginPage() {
                 <button className="w-full bg-black text-white py-3 rounded-lg font-bold hover:bg-gray-800 transition-colors mt-2">
                     Se connecter
                 </button>
+
+                <div className="mt-6 text-center pt-6 border-t border-gray-100">
+                    <p className="text-sm text-gray-500">
+                        Pas encore de compte ?{" "}
+                        <Link href="/register" className="text-black font-bold hover:underline">
+                            Créer un compte
+                        </Link>
+                    </p>
+                </div>
             </form>
         </div>
     );
