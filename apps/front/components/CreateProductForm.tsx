@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X, Loader2, AlertCircle, Image as ImageIcon } from "lucide-react";
+import { Plus, X, Loader2, AlertCircle, Image as ImageIcon, Layers } from "lucide-react";
+import { CustomDropdown } from "./CustomDropdown";
 
 export function CreateProductForm() {
   const [loading, setLoading] = useState(false);
@@ -21,6 +22,17 @@ export function CreateProductForm() {
     { key: "", value: "" }
   ]);
 
+  const categoryOptions = [
+    { label: "Carte Graphique (GPU)", value: "GPU" },
+    { label: "Processeur (CPU)", value: "CPU" },
+    { label: "Mémoire RAM", value: "RAM" },
+    { label: "Stockage (SSD/HDD)", value: "STORAGE" },
+    { label: "Carte Mère", value: "MOTHERBOARD" },
+    { label: "Alimentation", value: "PSU" },
+    { label: "Boîtier", value: "CASE" },
+    { label: "Périphérique", value: "PERIPHERAL" },
+  ];
+
   const addSpec = () => setSpecs([...specs, { key: "", value: "" }]);
 
   const removeSpec = (index: number) => {
@@ -38,21 +50,13 @@ export function CreateProductForm() {
   const formatErrorMessage = (data: any): string => {
     const rawError = JSON.stringify(data).toLowerCase();
 
-    // 1. Détection explicite du doublon (Postgres error code)
     if (rawError.includes("products_slug_unique") || rawError.includes("duplicate key")) {
       return "⚠️ Ce Slug est déjà utilisé. Impossible de créer deux produits avec le même identifiant URL.";
     }
-
-    // 2. Erreurs de validation Zod
     if (Array.isArray(data)) return "Données invalides. Vérifiez le format des champs.";
-
-    // 3. Heuristique pour les erreurs Drizzle/Postgres tronquées
-    // Si "failed query" sur un insert sans autre précision, c'est généralement un conflit de clé unique
     if (rawError.includes("failed query") && rawError.includes("insert into")) {
       return "⛔ Erreur d'enregistrement : Il est fort probable que ce Slug (URL) existe déjà.";
     }
-
-    // 4. Erreurs de types et contraintes
     if (rawError.includes("null value") || rawError.includes("not-null")) {
       return "Tous les champs obligatoires doivent être remplis.";
     }
@@ -163,19 +167,13 @@ export function CreateProductForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Catégorie *</label>
-            <select
-              required
-              className={inputClass}
+            <CustomDropdown
+              label="Catégorie *"
               value={formData.category}
-              onChange={e => setFormData({ ...formData, category: e.target.value })}
-            >
-              <option value="GPU">GPU</option>
-              <option value="CPU">CPU</option>
-              <option value="RAM">RAM</option>
-              <option value="STORAGE">STORAGE</option>
-              <option value="PERIPHERAL">PERIPHERAL</option>
-            </select>
+              options={categoryOptions}
+              onChange={(val) => setFormData({ ...formData, category: val })}
+              icon={Layers}
+            />
           </div>
 
           <div className="flex gap-4">
