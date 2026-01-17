@@ -25,12 +25,16 @@ export default function LoginPage() {
 
             if (res.ok) {
                 Cookies.set("token", data.token, { expires: 1 });
+                localStorage.setItem("user_role", data.role);
+
+                window.dispatchEvent(new Event("auth-change"));
 
                 if (data.role === "ADMIN") {
                     router.push("/admin");
                 } else {
                     router.push("/");
                 }
+                router.refresh();
             } else {
                 setError(data.message || "Erreur de connexion");
             }

@@ -165,6 +165,20 @@ app.delete("/products/:id", async (req, reply) => {
   }
 });
 
+app.get("/products/:slug", async (req, reply) => {
+  const { slug } = req.params as { slug: string };
+
+  const product = await db.query.products.findFirst({
+    where: eq(products.slug, slug)
+  });
+
+  if (!product) {
+    return reply.status(404).send({ message: "Produit introuvable" });
+  }
+
+  return product;
+});
+
 const start = async () => {
   try {
     await app.listen({ port: PORT, host: "0.0.0.0" });

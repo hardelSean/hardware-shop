@@ -1,0 +1,100 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import Cookies from "js-cookie";
+import { useRouter } from "next/navigation";
+import { LogOut, ShoppingBag, User, Shield } from "lucide-react";
+
+export function Navbar() {
+    const router = useRouter();
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [role, setRole] = useState<string | null>(null);
+
+    const checkAuth = () => {
+        const token = Cookies.get("token");
+        const storedRole = localStorage.getItem("user_role");
+        setIsLoggedIn(!!token);
+        setRole(storedRole);
+    };
+
+    useEffect(() => {
+        // 1. Vérification initiale
+        checkAuth();
+
+        // 2. On écoute l'événement personnalisé venant du Login
+        window.addEventListener("auth-change", checkAuth);
+
+        // 3. Nettoyage
+        return () => {
+            window.removeEventListener("auth-change", checkAuth);
+        };
+    }, []);
+
+    const handleLogout = () => {
+        Cookies.remove("token");
+        localStorage.removeItem("user_role");
+        setIsLoggedIn(false);
+        setRole(null);
+        router.push("/login");
+        router.refresh();
+    };
+
+    return (
+        <nav className="bg-black text-white py-4 px-6 border-b border-gray-800 sticky top-0 z-50">
+            <div className="max-w-7xl mx-auto flex justify-between items-center">
+
+                {/* Logo */}
+                <Link href="/" className="text-xl font-bold flex items-center gap-2 hover:text-gray-300 transition">
+                    <div className="w-8 h-8 bg-white text-black rounded flex items-center justify-center font-black">H</div>
+                    Hardware Shop
+                </Link>
+
+                {/* Menu */}
+                <div className="flex items-center gap-6">
+
+                    {isLoggedIn ? (
+                        <>
+                            {role === "ADMIN" && (
+                                <Link
+                                    href="/admin"
+                                    className="flex items-center gap-2 text-sm font-medium bg-white text-black px-3 py-1.5 rounded hover:bg-gray-200 transition"
+                                >
+                                    <Shield size={16} />
+                                    Admin
+                                </Link>
+                            )}
+
+                            <div className="flex items-center gap-2 text-gray-300">
+                                <User size={18} />
+                                <span className="text-sm">Connecté</span>
+                            </div>
+
+                            <button
+                                onClick={handleLogout}
+                                className="flex items-center gap-2 text-sm text-red-400 hover:text-red-300 transition border border-red-900 px-3 py-1.5 rounded hover:bg-red-900/20"
+                            >
+                                <LogOut size={16} />
+                                Déconnexion
+                            </button>
+                        </>
+                    ) : (
+                        <Link
+                            href="/login"
+                            className="text-sm font-bold bg-white text-black px-4 py-2 rounded hover:bg-gray-200 transition"
+                        >
+                            Se connecter
+                        </Link>
+                    )}
+
+                    {/* Panier */}
+                    <button className="relative p-2 hover:bg-gray-800 rounded-full transition">
+                        <ShoppingBag size={20} />
+                        {/* Badge exemple */}
+                        <span className="absolute top-0 right-0 w-2 h-2 bg-blue-500 rounded-full"></span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    );
+}
