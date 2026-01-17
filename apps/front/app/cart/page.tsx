@@ -5,6 +5,7 @@ import { Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Cookies from "js-cookie";
 
 export default function CartPage() {
     const { items, removeFromCart, clearCart, cartTotal } = useCart();
@@ -12,27 +13,47 @@ export default function CartPage() {
     const router = useRouter();
 
     const handleCheckout = async () => {
+        const token = Cookies.get("token");
+
+        if (!token) {
+            alert("Veuillez vous connecter pour valider votre panier.");
+            router.push("/login");
+            return;
+        }
+
         if (!confirm("Valider la commande ?")) return;
         setLoading(true);
 
         try {
-            for (const item of items) {
-                if (!item.id) continue;
+            const payload = {
+                items: items.map(item => ({
+                    id: item.id,
+                    quantity: item.quantity
+                }))
+            };
 
-                await fetch(`http://localhost:8080/products/${item.id}/stock`, {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ quantity: -item.quantity })
-                });
+            const res = await fetch("http://localhost:8080/orders", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.message || "Erreur lors de la commande");
             }
 
             clearCart();
-            alert("✅ Commande validée ! Merci pour votre achat.");
-            router.push("/");
+            alert("✅ " + data.message);
+            router.push("/orders");
 
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert("❌ Une erreur est survenue lors de la commande.");
+            alert("❌ " + error.message);
         } finally {
             setLoading(false);
         }
@@ -64,12 +85,10 @@ export default function CartPage() {
 
                 <div className="flex flex-col lg:flex-row gap-8">
 
-                    {/* Liste des produits */}
                     <div className="flex-1 space-y-4">
                         {items.map((item) => (
                             <div key={item.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4">
 
-                                {/* Image */}
                                 <div className="w-24 h-24 bg-gray-100 rounded-lg overflow-hidden shrink-0 border border-gray-100">
                                     {item.image ? (
                                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
@@ -78,7 +97,6 @@ export default function CartPage() {
                                     )}
                                 </div>
 
-                                {/* Info */}
                                 <div className="flex-1">
                                     <div className="flex justify-between items-start">
                                         <div>
@@ -107,7 +125,6 @@ export default function CartPage() {
                         ))}
                     </div>
 
-                    {/* Résumé Commande */}
                     <div className="lg:w-96">
                         <div className="bg-white p-6 rounded-xl shadow-lg border border-gray-200 sticky top-24">
                             <h2 className="text-xl font-bold text-gray-900 mb-6">Résumé</h2>

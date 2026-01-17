@@ -1,11 +1,17 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest, type FastifyReply } from "fastify";
 import cors from "@fastify/cors";
 import fjwt from "@fastify/jwt";
 import bcrypt from "bcryptjs";
 import { WebSocketServer, WebSocket } from "ws";
 import { productSchema } from "@repo/types";
-import { db, products, users } from "@repo/database";
+import { db, products, users, orders, orderItems } from "@repo/database";
 import { eq, desc } from "drizzle-orm";
+
+declare module "fastify" {
+  export interface FastifyInstance {
+    authenticate: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  }
+}
 
 const app = Fastify({ logger: true });
 const PORT = 8080;
@@ -20,7 +26,7 @@ app.register(fjwt, {
   secret: "supersecret"
 });
 
-app.decorate("authenticate", async (req: any, reply: any) => {
+app.decorate("authenticate", async (req: FastifyRequest, reply: FastifyReply) => {
   try {
     await req.jwtVerify();
   } catch (err) {
@@ -45,11 +51,10 @@ function broadcastStockUpdate(productId: number, newStock: number) {
   });
 }
 
-// --- AUTH ROUTES ---
+// --- AUTH ---
 
 app.post("/auth/register", async (req, reply) => {
   const { email, password, name, isAdmin } = req.body as any;
-
   const hashedPassword = await bcrypt.hash(password, 10);
 
   try {
@@ -61,11 +66,10 @@ app.post("/auth/register", async (req, reply) => {
     }).returning();
 
     if (!newUser[0]) {
-      return reply.status(500).send({ message: "Erreur lors de la création de l'utilisateur" });
+      return reply.status(500).send({ message: "Erreur création utilisateur" });
     }
 
     const token = app.jwt.sign({ id: newUser[0].id, role: newUser[0].role });
-
     return { user: newUser[0], token };
   } catch (e) {
     return reply.status(400).send({ message: "Email déjà utilisé" });
@@ -93,7 +97,89 @@ app.post("/auth/login", async (req, reply) => {
   return { token, role: user.role };
 });
 
-// --- PRODUCT ROUTES ---
+// --- ORDERS ---
+
+app.post("/orders", { onRequest: [app.authenticate] }, async (req, reply) => {
+  const user = req.user as { id: number; email: string };
+  const { items } = req.body as { items: { id: number; quantity: number }[] };
+
+  if (!items || items.length === 0) {
+    return reply.status(400).send({ message: "Panier vide" });
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      let totalAmount = 0;
+
+      const newOrder = await tx.insert(orders).values({
+        userId: user.id,
+        total: 0,
+        status: "PAID",
+      }).returning();
+
+      // 👇 LE CORRECTIF EST ICI : On vérifie que newOrder[0] existe
+      if (!newOrder[0]) throw new Error("Erreur technique lors de la création de la commande");
+
+      const orderId = newOrder[0].id;
+
+      for (const item of items) {
+        const product = await tx.query.products.findFirst({
+          where: eq(products.id, item.id)
+        });
+
+        if (!product) throw new Error(`Produit ${item.id} introuvable`);
+        if (product.stock < item.quantity) throw new Error(`Stock insuffisant pour ${product.name}`);
+
+        const linePrice = product.price * item.quantity;
+        totalAmount += linePrice;
+
+        await tx.insert(orderItems).values({
+          orderId: orderId,
+          productId: product.id,
+          quantity: item.quantity,
+          price: product.price
+        });
+
+        const newStock = product.stock - item.quantity;
+        await tx.update(products)
+          .set({ stock: newStock })
+          .where(eq(products.id, product.id));
+
+        broadcastStockUpdate(product.id, newStock);
+      }
+
+      await tx.update(orders)
+        .set({ total: totalAmount })
+        .where(eq(orders.id, orderId));
+    });
+
+    return { success: true, message: "Commande validée !" };
+
+  } catch (err: any) {
+    req.log.error(err);
+    return reply.status(400).send({ message: err.message || "Erreur commande" });
+  }
+});
+
+app.get("/my-orders", { onRequest: [app.authenticate] }, async (req, reply) => {
+  const user = req.user as { id: number };
+
+  const userOrders = await db.query.orders.findMany({
+    where: eq(orders.userId, user.id),
+    orderBy: desc(orders.createdAt),
+    with: {
+      items: {
+        with: {
+          product: true
+        }
+      }
+    }
+  });
+
+  return userOrders;
+});
+
+// --- PRODUCTS ---
 
 app.get("/products", async () => {
   const allProducts = await db.select().from(products).orderBy(desc(products.id));
@@ -112,6 +198,10 @@ app.post("/products", async (req, reply) => {
     image: data.image,
     specs: data.specs,
   }).returning();
+
+  if (!newProduct[0]) {
+    return reply.status(500).send({ message: "Erreur création produit" });
+  }
 
   app.log.info(`Produit créé: ${data.name}`);
   return newProduct[0];

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import bcrypt from "bcryptjs";
 import * as schema from "./db/schema";
 import { products, users, orders, orderItems } from "./db/schema";
+import { sql } from "drizzle-orm";
 
 const runSeed = async () => {
   const connectionString = "postgres://postgres:postgres@localhost:5432/hardware_shop";
@@ -11,10 +12,9 @@ const runSeed = async () => {
 
   console.log("🌱 Début du seeding...");
 
-  await db.delete(orderItems);
-  await db.delete(orders);
-  await db.delete(products);
-  await db.delete(users);
+  console.log("🧹 Nettoyage de la DB et reset des IDs...");
+
+  await db.execute(sql`TRUNCATE TABLE users, products, orders, order_items RESTART IDENTITY CASCADE`);
 
   const adminPassword = await bcrypt.hash("admin", 10);
   const clientPassword = await bcrypt.hash("client", 10);
