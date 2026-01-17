@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
 import { useRouter } from "next/navigation";
 import { LogOut, ShoppingBag, User, Shield } from "lucide-react";
+import { useCart } from "@/context/CartContext";
 
 export function Navbar() {
     const router = useRouter();
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [role, setRole] = useState<string | null>(null);
+    const { cartCount } = useCart();
 
     const checkAuth = () => {
         const token = Cookies.get("token");
@@ -88,11 +90,14 @@ export function Navbar() {
                     )}
 
                     {/* Panier */}
-                    <button className="relative p-2 hover:bg-gray-800 rounded-full transition">
+                    <Link href="/cart" className="relative p-2 hover:bg-gray-800 rounded-full transition text-gray-300 hover:text-white">
                         <ShoppingBag size={20} />
-                        {/* Badge exemple */}
-                        <span className="absolute top-0 right-0 w-2 h-2 bg-blue-500 rounded-full"></span>
-                    </button>
+                        {cartCount > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center rounded-full px-1 border border-black">
+                                {cartCount}
+                            </span>
+                        )}
+                    </Link>
                 </div>
             </div>
         </nav>

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import type { Product } from "@repo/types";
 import { ShoppingCart } from "lucide-react";
+import { useCart } from "../context/CartContext";
 
 interface ProductCardProps {
   product: Product & { id: number };
@@ -11,27 +12,35 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, socketData }: ProductCardProps) {
-  const [stock, setStock] = useState(product.stock);
+  const [realStock, setRealStock] = useState(product.stock);
   const [flash, setFlash] = useState(false);
+
+  const { addToCart, items } = useCart();
+
+  const cartItem = items.find((item) => item.id === product.id);
+  const quantityInCart = cartItem ? cartItem.quantity : 0;
+
+  const availableStock = realStock - quantityInCart;
 
   useEffect(() => {
     if (socketData &&
       socketData.type === 'STOCK_UPDATE' &&
       socketData.productId === product.id) {
 
-      setStock(socketData.newStock);
-
+      setRealStock(socketData.newStock);
       setFlash(true);
       setTimeout(() => setFlash(false), 300);
     }
   }, [socketData, product.id]);
 
-  const buy = async () => {
-    await fetch(`http://localhost:8080/products/${product.id}/stock`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quantity: -1 })
-    });
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    addToCart(product, realStock);
+
+    setFlash(true);
+    setTimeout(() => setFlash(false), 300);
   };
 
   return (
@@ -47,6 +56,12 @@ export function ProductCard({ product, socketData }: ProductCardProps) {
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-400 font-medium">
             No Image
+          </div>
+        )}
+
+        {quantityInCart > 0 && (
+          <div className="absolute top-2 right-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-md border border-white">
+            {quantityInCart} dans le panier
           </div>
         )}
       </Link>
@@ -73,12 +88,18 @@ export function ProductCard({ product, socketData }: ProductCardProps) {
         </div>
 
         <div className="flex items-center justify-between border-t pt-4 mt-auto">
-          <div className={`font-medium text-sm ${stock > 0 ? 'text-green-600' : 'text-red-500'}`}>
-            {stock > 0 ? `${stock} en stock` : 'Rupture'}
+          <div className={`font-medium text-sm ${availableStock > 0 ? 'text-green-600' : 'text-orange-500'}`}>
+            {realStock === 0
+              ? <span className="text-red-600">Rupture définitive</span>
+              : availableStock > 0
+                ? `${availableStock} dispo`
+                : <span className="text-orange-500">Max atteint</span>
+            }
           </div>
+
           <button
-            onClick={buy}
-            disabled={stock <= 0}
+            onClick={handleAddToCart}
+            disabled={availableStock <= 0}
             className="bg-black hover:bg-gray-800 text-white p-2.5 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg hover:shadow-xl active:scale-95"
           >
             <ShoppingCart size={18} />
