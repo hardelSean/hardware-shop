@@ -1,135 +1,201 @@
-# Turborepo starter
+# 🛒 Hardware Shop - Monorepo
 
-This Turborepo starter is maintained by the Turborepo core team.
+Une application e-commerce complète pour la vente de matériel informatique, construite avec **Turborepo**, **Next.js**, **Fastify** et **PostgreSQL**.
 
-## Using this example
-
-Run the following command:
-
-```sh
-npx create-turbo@latest
-```
-
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
+## 📋 Architecture du projet
 
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+control-mono-repo/
+├── apps/
+│   ├── front/          # Interface client (Next.js)
+│   └── back/           # API Backend (Fastify)
+├── packages/
+│   ├── database/       # Drizzle ORM + PostgreSQL
+│   ├── types/          # Types TypeScript partagés (Zod)
+│   ├── typescript-config/
+│   └── eslint-config/
+└── compose.yml         # Services Docker (PostgreSQL, Adminer)
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## 🚀 Installation - Étape par étape
 
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
+### 1️⃣ Prérequis
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+Assurez-vous d'avoir installé :
+- **Node.js** ≥ 18
+- **npm** ≥ 10.8.2
+- **Docker & Docker Compose** (pour la base de données)
 
-### Develop
+### 2️⃣ Cloner et installer les dépendances
 
-To develop all apps and packages, run the following command:
+```bash
+# Cloner le projet
+git clone git@github.com:hardelSean/control-mono-repo.git
+cd control-mono-repo
 
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+# Installer toutes les dépendances
+npm install
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### 3️⃣ Démarrer les services Docker
 
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+```bash
+# Lancer PostgreSQL et Redis
+docker compose up -d
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+# Vérifier que les services sont actifs
+docker compose ps
 ```
 
-### Remote Caching
+✅ **PostgreSQL** sera accessible sur `localhost:5432`
+✅ **Adminer** (interface DB) sur `localhost:8081`
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+### 4️⃣ Configurer la base de données
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+```bash
+# Naviger au dossier database
+cd packages/database
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+# Créer le fichier .env
+echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hardware_shop"' > .env
 
-```
-cd my-turborepo
+# Exécuter les migrations Drizzle
+npx drizzle-kit migrate
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+# Seeder la BD (créer des données de test)
+npm tsx src/seed.ts
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Identifiants de test :
+- **Admin** : `admin@shop.com` / `admin`
+- **Client** : `client@shop.com` / `client`
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+### 5️⃣ Lancer l'application
 
+Depuis la racine du projet :
+
+```bash
+npm run build
+# Puis ensuite mode développement (tous les services)
+npm run dev
+
+# Cela démarrera :
+# - Backend API sur http://localhost:8080
+# - Frontend sur http://localhost:3000
 ```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+## 🔗 Accès aux services
+
+| Service | URL | Identifiants |
+|---------|-----|--------------|
+| **Frontend** | `http://localhost:3000` | Email/Mdp test |
+| **Backend API** | `http://localhost:8080` | - |
+| **Adminer (BD)** | `http://localhost:8081` | `postgres` / `postgres` |
+| **WebSocket** | `ws://localhost:8080` | Auto (stock updates) |
+
+## 📦 Commandes disponibles
+
+```bash
+# Build tous les packages
+npm run build
+
+# Lint le code
+npm run lint
+
+# Vérifier les types TypeScript
+npm run check-types
+
+# Formater le code
+npm run format
 ```
 
-## Useful Links
+## 🗂️ Structure détaillée
 
-Learn more about the power of Turborepo:
+### 📱 Frontend (`apps/front`)
+- **Framework** : Next.js 16
+- **Styling** : Tailwind CSS 4
+- **Features** :
+  - Catalogue de produits
+  - Panier et checkout
+  - Authentification (JWT)
+  - Panel admin pour la gestion des stocks
+  - WebSocket pour les mises à jour en temps réel
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+### 🖥️ Backend (`apps/back`)
+- **Framework** : Fastify 5
+- **BD** : PostgreSQL + Drizzle ORM
+- **Features** :
+  - API REST complète
+  - Authentification JWT
+  - Gestion des produits/commandes/utilisateurs
+  - WebSocket pour les updates stock
+
+### 💾 Database (`packages/database`)
+- **ORM** : Drizzle ORM
+- **Migrations** : Drizzle Kit
+- **Tables** :
+  - `users` (clients + admins)
+  - `products` (catalogue)
+  - `orders` (commandes)
+  - `order_items` (détails commandes)
+
+### 📚 Types & Config (`packages/types`, `packages/typescript-config`)
+- Schémas Zod validés
+- Configs TypeScript partagées
+
+## 🔧 Variables d'environnement
+
+### Backend (`apps/back/.env`)
+```
+# Optionnel (charge automatiquement depuis database/.env)
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hardware_shop"
+```
+
+### Database (`packages/database/.env`)
+```
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hardware_shop"
+```
+
+### Frontend
+Pas de .env nécessaire (appels API vers `http://localhost:8080`)
+
+## 🐛 Troubleshooting
+
+### "Impossible de se connecter à PostgreSQL"
+```bash
+# Vérifier que Docker est lancé
+docker compose ps
+
+# Relancer les services
+docker compose restart postgres
+```
+
+### "Port déjà utilisé"
+```bash
+# Frontend sur port différent
+cd apps/front
+npm run dev -- -p 3001
+
+# Backend sur port différent
+cd apps/back
+# Modifier PORT dans src/index.ts
+```
+
+### "Erreur migrations Drizzle"
+```bash
+cd packages/database
+npx drizzle-kit drop  # ⚠️ Supprime la BD
+npx drizzle-kit migrate  # Recrée tout
+npm tsx src/seed.ts         # Reseed les données
+```
+
+## 📖 Documentation supplémentaire
+
+- [Turborepo Docs](https://turborepo.dev)
+- [Next.js Docs](https://nextjs.org/docs)
+- [Fastify Docs](https://fastify.dev)
+- [Drizzle Docs](https://orm.drizzle.team)
+
+---
+
+**Questions ?** Consultez la structure du projet ou les fichiers `package.json` de chaque app.
