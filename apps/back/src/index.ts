@@ -97,6 +97,61 @@ app.post("/auth/login", async (req, reply) => {
   return { token, role: user.role };
 });
 
+// --- USERS ---
+
+app.get("/api/me", { onRequest: [app.authenticate] }, async (req, reply) => {
+  const user = req.user as { id: number };
+
+  const currentUser = await db.query.users.findFirst({
+    where: eq(users.id, user.id),
+    columns: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+    }
+  });
+
+  if (!currentUser) {
+    return reply.status(404).send({ message: "Utilisateur introuvable" });
+  }
+
+  return currentUser;
+});
+
+app.put("/api/me", { onRequest: [app.authenticate] }, async (req, reply) => {
+  const user = req.user as { id: number };
+  const { name, email } = req.body as { name?: string; email?: string };
+
+  try {
+    const updatedUser = await db.update(users)
+      .set({
+        name,
+        email,
+      })
+      .where(eq(users.id, user.id))
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      });
+
+    if (updatedUser.length === 0) {
+      return reply.status(404).send({ message: "Utilisateur introuvable" });
+    }
+
+    return updatedUser[0];
+  } catch (e: unknown) {
+    // Check for unique constraint violation
+    if (e && typeof e === 'object' && 'code' in e && e.code === '23505') {
+      return reply.status(409).send({ message: "Cet email est déjà utilisé" });
+    }
+    app.log.error(e);
+    return reply.status(500).send({ message: "Erreur lors de la mise à jour" });
+  }
+});
+
+
 // --- ORDERS ---
 
 app.post("/orders", { onRequest: [app.authenticate] }, async (req, reply) => {

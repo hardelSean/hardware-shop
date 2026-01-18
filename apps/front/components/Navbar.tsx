@@ -72,10 +72,10 @@ export function Navbar() {
 
                             <div className="h-4 w-px bg-gray-700 mx-1 hidden sm:block"></div>
 
-                            <div className="flex items-center gap-2 text-gray-300">
+                            <Link href="/profile" className="flex items-center gap-2 text-gray-300 hover:text-white transition">
                                 <User size={18} />
-                                <span className="text-sm hidden sm:inline">Connecté</span>
-                            </div>
+                                <span className="text-sm hidden sm:inline">Profil</span>
+                            </Link>
 
                             <button
                                 onClick={handleLogout}
