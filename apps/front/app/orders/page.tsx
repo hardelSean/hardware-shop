@@ -22,7 +22,7 @@ export default function OrdersPage() {
             }
 
             try {
-                const res = await fetch("http://localhost:8080/my-orders", {
+                const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") + "/my-orders", {
                     headers: {
                         "Authorization": `Bearer ${token}`
                     }

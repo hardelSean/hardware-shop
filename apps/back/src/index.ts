@@ -14,7 +14,7 @@ declare module "fastify" {
 }
 
 const app = Fastify({ logger: true });
-const PORT = 8080;
+const PORT = Number(process.env.PORT) || 8080;
 
 app.register(cors, {
   origin: true,
@@ -23,7 +23,7 @@ app.register(cors, {
 });
 
 app.register(fjwt, {
-  secret: "supersecret"
+  secret: process.env.JWT_SECRET || "supersecret"
 });
 
 app.decorate("authenticate", async (req: FastifyRequest, reply: FastifyReply) => {

@@ -24,7 +24,7 @@ const ProfilePage = () => {
       }
 
       try {
-        const res = await fetch('http://localhost:8080/api/me', {
+        const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") + '/api/me', {
           headers: {
             'Authorization': `Bearer ${token}`,
           },
@@ -58,7 +58,7 @@ const ProfilePage = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:8080/api/me', {
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") + '/api/me', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

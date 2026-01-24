@@ -30,7 +30,7 @@ export function AdminProductCard({ product, socketData }: AdminCardProps) {
     if (diff === 0) { setIsUpdating(false); return; }
 
     try {
-      await fetch(`http://localhost:8080/products/${product.id}/stock`, {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/products/${product.id}/stock`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity: diff })
@@ -48,7 +48,7 @@ export function AdminProductCard({ product, socketData }: AdminCardProps) {
 
     setIsDeleting(true);
     try {
-      const res = await fetch(`http://localhost:8080/products/${product.id}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/products/${product.id}`, {
         method: 'DELETE',
       });
 

@@ -12,7 +12,7 @@ export default function AdminPage() {
   const socketData = useSocket();
 
   useEffect(() => {
-    fetch("http://localhost:8080/products")
+    fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") + "/products")
       .then(res => res.json())
       .then(data => setProducts(data))
       .catch(err => console.error("Erreur chargement produits:", err));

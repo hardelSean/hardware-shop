@@ -11,9 +11,7 @@ control-mono-repo/
 │   └── back/           # API Backend (Fastify)
 ├── packages/
 │   ├── database/       # Drizzle ORM + PostgreSQL
-│   ├── types/          # Types TypeScript partagés (Zod)
-│   ├── typescript-config/
-│   └── eslint-config/
+│   └── types/          # Types TypeScript partagés (Zod)
 └── compose.yml         # Services Docker (PostgreSQL, Adminer)
 ```
 
@@ -22,7 +20,7 @@ control-mono-repo/
 ### 1️⃣ Prérequis
 
 Assurez-vous d'avoir installé :
-- **Node.js** ≥ 18
+- **Node.js** ≥ 20.6.0 (nécessaire pour le support natif des fichiers .env)
 - **npm** ≥ 10.8.2
 - **Docker & Docker Compose** (pour la base de données)
 
@@ -40,7 +38,7 @@ npm install
 ### 3️⃣ Démarrer les services Docker
 
 ```bash
-# Lancer PostgreSQL et Redis
+# Lancer PostgreSQL
 docker compose up -d
 
 # Vérifier que les services sont actifs
@@ -50,27 +48,40 @@ docker compose ps
 ✅ **PostgreSQL** sera accessible sur `localhost:5432`
 ✅ **Adminer** (interface DB) sur `localhost:8081`
 
-### 4️⃣ Configurer la base de données
+### 4️⃣ Configurer les variables d'environnement
+
+**Base de données & Backend :**
+Copiez le modèle dans `packages/database/.env` :
+```bash
+cp packages/database/.env.example packages/database/.env
+# Modifiez le JWT_SECRET dans le fichier .env
+```
+
+**Frontend :**
+Copiez le modèle dans `apps/front/.env.local` :
+```bash
+cp apps/front/.env.example apps/front/.env.local
+```
+
+### 5️⃣ Initialiser la base de données
 
 ```bash
-# Naviger au dossier database
+# Naviguer au dossier database
 cd packages/database
-
-# Créer le fichier .env
-echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hardware_shop"' > .env
 
 # Exécuter les migrations Drizzle
 npx drizzle-kit migrate
 
 # Seeder la BD (créer des données de test)
-npm tsx src/seed.ts
+npm run build # Pour générer les types
+npx tsx src/seed.ts
 ```
 
 Identifiants de test :
 - **Admin** : `admin@shop.com` / `admin`
 - **Client** : `client@shop.com` / `client`
 
-### 5️⃣ Lancer l'application
+### 6️⃣ Lancer l'application
 
 Depuis la racine du projet :
 
@@ -78,10 +89,6 @@ Depuis la racine du projet :
 npm run build
 # Puis ensuite mode développement (tous les services)
 npm run dev
-
-# Cela démarrera :
-# - Backend API sur http://localhost:8080
-# - Frontend sur http://localhost:3000
 ```
 
 ## 🔗 Accès aux services

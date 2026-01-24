@@ -29,14 +29,14 @@ export default function HomePage() {
   ];
 
   useEffect(() => {
-    fetch("http://localhost:8080/products")
+    fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") + "/products")
       .then((res) => res.json())
       .then((data) => {
         setProducts(data);
         setFilteredProducts(data);
       });
 
-    const ws = new WebSocket("ws://localhost:8080");
+    const ws = new WebSocket(process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080");
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);

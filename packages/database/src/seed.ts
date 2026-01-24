@@ -6,7 +6,7 @@ import { products, users, orders, orderItems } from "./db/schema";
 import { sql } from "drizzle-orm";
 
 const runSeed = async () => {
-  const connectionString = "postgres://postgres:postgres@localhost:5432/hardware_shop";
+  const connectionString = process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/hardware_shop";
   const client = postgres(connectionString);
   const db = drizzle(client, { schema });
 

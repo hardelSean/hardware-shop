@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const SECRET = new TextEncoder().encode("supersecret");
+const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "supersecret");
 
 export async function middleware(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/admin')) {
